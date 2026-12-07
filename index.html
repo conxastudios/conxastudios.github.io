@@ -51,8 +51,15 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 const TOKEN = (new URLSearchParams(location.search).get('c')||'').replace(/[^a-f0-9]/gi,'');
 app.innerHTML = topo + '<div class="card fim"><p>Carregando seu contrato...</p></div>';
 if(!TOKEN){ render({erro:'Este link de contrato não é válido. Fale com a Conxá Studios pelo WhatsApp (89) 98150-6761.'}); }
-else fetch(API+'?api=dados&c='+TOKEN).then(r=>r.json()).then(render)
-  .catch(()=>render({erro:'Não foi possível carregar o contrato. Verifique sua internet e tente de novo.'}));
+else carregar();
+
+function carregar(tentativa){
+  tentativa=tentativa||1;
+  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'dados',token:TOKEN})})
+    .then(r=>r.text()).then(t=>{ let d; try{ d=JSON.parse(t); }catch(e){ throw new Error('resposta inválida'); } render(d); })
+    .catch(e=>{ if(tentativa<3) return setTimeout(()=>carregar(tentativa+1),1500);
+      render({erro:'Não foi possível carregar o contrato. Verifique sua internet e tente de novo. ('+e.message+')'}); });
+}
 
 function render(dados){
 V = dados;

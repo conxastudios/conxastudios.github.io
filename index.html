@@ -72,8 +72,8 @@ if (V.erro) {
 } else {
   const primeiro = esc(String(V.cliente).split(' ')[0]);
   app.innerHTML = topo + `
-  <h1>Olá, <span>${primeiro}</span>!</h1>
-  <p class="sub">Confira o que combinamos, preencha seus dados e assine aqui mesmo. Leva uns 2 minutinhos.</p>
+  <h1>Oi, <span>${primeiro}</span>! 🎶</h1>
+  <p class="sub">Fico feliz que vamos produzir juntos na Conxá Studios! Agora é só conferir um resumo do que combinamos, preencher seus dados e assinar, leva uns 2 minutinhos, no máximo.</p>
 
   <div class="card hl"><h2>RESUMO DO COMBINADO</h2>
     ${V.resumo.map(r=>`<div class="it"><b>${esc(r.t)}</b>${esc(r.v)}</div>`).join('')}
@@ -147,8 +147,9 @@ function enviar(){
   .then(r=>r.json()).then(r=>{ if(r.erro) throw new Error(r.erro);
     const bytes=Uint8Array.from(atob(r.pdf),c=>c.charCodeAt(0));
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-    app.innerHTML=topo+`<div class="card fim"><div class="ic">🎶</div><h1>Contrato <span>assinado!</span></h1>
-      <p>Valeu, ${esc(f.nome.split(' ')[0])}! Uma cópia em PDF foi enviada para <b>${esc(f.email)}</b>.</p>
+    app.innerHTML=topo+`<div class="card fim"><div class="ic">🎶</div><h1>Prontinho, <span>${esc(String(V.cliente).split(' ')[0])}</span>!</h1>
+      <p>Estamos combinados. 🤝☺️<br>Enviamos uma cópia em PDF para o seu e-mail cadastrado, ok?</p>
+      <p style="margin-top:14px">Mas caso tenha interesse, também pode baixá-lo clicando logo abaixo:</p>
       <a class="btn" style="display:block;text-decoration:none;text-align:center" href="${url}" download="${esc(r.arquivo)}">BAIXAR MEU CONTRATO</a></div>`+rodape;
     window.scrollTo(0,0);
   }).catch(e=>{b.disabled=false;b.textContent='ASSINAR CONTRATO';erro(e.message==='Failed to fetch'?'Falha de conexão. Tente de novo.':e.message);});

@@ -33,6 +33,13 @@ textarea{height:84px;resize:vertical}
 .acts{display:flex;gap:8px;margin-top:8px}.acts a,.acts button{flex:1;padding:10px 6px;border-radius:10px;font-size:13px;font-weight:600;text-align:center;text-decoration:none;border:1px solid var(--couro);background:#140e09;color:var(--off);cursor:pointer}
 .acts .z{background:#2E7D4F;border-color:#2E7D4F;color:#fff}
 .vazio{text-align:center;color:#b9ae9b;padding:20px}
+.chip.sub{background:#2a2a2a;color:#cfcfcf;border:1px solid #555}.chip.canc{background:#4a1a14;color:#ffbfb5;border:1px solid #7a2e26}
+.acts{flex-wrap:wrap}.acts .r{border-color:#7a2e26;color:#ffbfb5}
+.box{margin-top:10px;padding:12px;border-radius:12px;background:#140e09;border:1px solid var(--couro)}
+.box select{margin-top:6px}.box .row2{display:flex;gap:8px;margin-top:10px}.box .row2 button{flex:1;padding:11px;border-radius:10px;font-weight:600;border:1px solid var(--couro);background:#1d140d;color:var(--off)}
+.box .row2 .dang{background:#7a2e26;border-color:#7a2e26;color:#fff}
+.modo{background:#4a3315;border:1px solid #7a5a26;color:#f0cf8f;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:14px}
+.modo a{color:#f0cf8f}
 </style></head>
 <body><div class="wrap" id="app"></div>
 <script>
@@ -89,6 +96,7 @@ function renderPainel(){
   <div class="tabs"><button class="tab on" id="t1" onclick="aba(1)">NOVO CONTRATO</button><button class="tab" id="t2" onclick="aba(2)">MEUS CONTRATOS</button></div>
   <div id="a1">
     <div class="card" id="form">
+      <div class="modo hide" id="modo"></div>
       <label>Nome do cliente <small>(como você chama)</small></label><input id="cliente" placeholder="Ex.: Ângela">
       <label>WhatsApp do cliente <small>(com DDD)</small></label><input id="whatsapp" type="tel" placeholder="Ex.: 11 91337-1997">
       <label>O que foi contratado</label>
@@ -112,8 +120,8 @@ function renderPainel(){
       <button class="btn gold" id="btn" onclick="criar()">GERAR CONTRATO</button>
     </div>
     <div class="card hide" id="ok">
-      <h4>✅ Contrato criado!</h4>
-      <p class="meta">Envie o link para o cliente assinar:</p>
+      <h4 id="okTit">✅ Contrato criado!</h4>
+      <p class="meta" id="okTxt">Envie o link para o cliente assinar:</p>
       <p id="lnk" style="font-weight:600;color:var(--gold);word-break:break-all;margin:6px 0 0"></p>
       <a class="btn green" id="bZap" target="_blank">ENVIAR NO WHATSAPP</a>
       <button class="btn dark" id="bCop">COPIAR LINK</button>
@@ -141,21 +149,66 @@ function atualiza(){
   $('prev').innerHTML='<b>Vai aparecer no contrato:</b><br>'+esc(t);
 }
 
+let MODO=null; // {tipo:'editar'|'substituir', token, cliente}
 function criar(){
-  $('err').style.display='none';const b=$('btn');b.disabled=true;b.textContent='GERANDO...';
+  $('err').style.display='none';const b=$('btn');const txt=b.textContent;b.disabled=true;b.textContent='SALVANDO...';
   const d={cliente:$('cliente').value,whatsapp:$('whatsapp').value,servico:$('servico').value,valor:$('valor').value,
     forma:$('forma').value,parcelas:$('parcelas').value,dia:$('dia').value,mesInicio:$('mesInicio').value,feat:$('feat').value};
-  api('criar',{chave:V.chave,d:d}).then(r=>{
+  const acao=MODO?MODO.tipo:'criar';
+  api(acao,{chave:V.chave,token:MODO?MODO.token:'',d:d}).then(r=>{
     $('form').classList.add('hide');$('ok').classList.remove('hide');
+    $('okTit').textContent= acao==='editar'?'✅ Contrato atualizado!':(acao==='substituir'?'✅ Novo contrato gerado!':'✅ Contrato criado!');
+    $('okTxt').textContent= acao==='editar'?'O link continua o mesmo. Avise o cliente que o contrato foi ajustado:':(acao==='substituir'?'Quando o cliente assinar, este contrato substitui o anterior. Envie o novo link:':'Envie o link para o cliente assinar:');
     $('bZap').href=zap(r.whatsapp,r.msg);$('lnk').textContent=r.link;
     $('bCop').textContent='COPIAR LINK';$('bCop').onclick=function(){copiar(r.link,this);};
-    window.scrollTo(0,0);
-  }).catch(e=>{if(/Sessão expirada/.test(e.message)){salvarChave('');return telaSenha(e.message);}$('err').textContent=e.message;$('err').style.display='block';b.disabled=false;b.textContent='GERAR CONTRATO';});
+    MODO=null;window.scrollTo(0,0);
+  }).catch(e=>{if(/Sessão expirada/.test(e.message)){salvarChave('');return telaSenha(e.message);}$('err').textContent=e.message;$('err').style.display='block';b.disabled=false;b.textContent=txt;});
 }
 
-function novo(){
+function limparForm(){
   ['cliente','whatsapp','valor','feat'].forEach(id=>$(id).value='');
+  $('servico').value='3 músicas – produção do instrumental + mixagem e masterização. A voz é gravada e enviada pelo Cliente.';
+  $('forma').value='avista';$('parcelas').value=3;$('dia').value=10;
+}
+function novo(){
+  MODO=null;limparForm();$('modo').classList.add('hide');
   $('ok').classList.add('hide');$('form').classList.remove('hide');$('btn').disabled=false;$('btn').textContent='GERAR CONTRATO';atualiza();
+}
+
+function abrirForm(r,tipo){
+  aba(1);$('ok').classList.add('hide');$('form').classList.remove('hide');
+  $('cliente').value=r.cliente;$('whatsapp').value=r.whatsapp;$('servico').value=r.servico;$('valor').value=r.valor;
+  $('forma').value=r.formaKey;$('parcelas').value=r.parcelas;$('dia').value=r.dia||10;
+  if(r.mesInicio)$('mesInicio').value=r.mesInicio.replace("'",'');
+  $('feat').value=(r.feat==='Nenhuma'?'':r.feat);
+  MODO={tipo:tipo,token:r.token};
+  $('modo').innerHTML=(tipo==='editar'?'✏️ Editando o contrato de <b>'+esc(r.cliente)+'</b> (o link continua o mesmo).':'🔄 Novo contrato para <b>'+esc(r.cliente)+'</b>, substituindo o assinado em '+esc(r.assinado)+'.')+' <a href="#" onclick="novo();return false">Cancelar</a>';
+  $('modo').classList.remove('hide');
+  $('btn').disabled=false;$('btn').textContent=tipo==='editar'?'SALVAR ALTERAÇÕES':'GERAR NOVO CONTRATO';
+  atualiza();window.scrollTo(0,0);
+}
+
+function caixa(i,html){document.querySelectorAll('.box').forEach(x=>x.remove());const c=$('c'+i);const d=document.createElement('div');d.className='box';d.innerHTML=html;c.appendChild(d);}
+function pedirCancelar(i){
+  caixa(i,`<b>Cancelar o contrato de ${esc(_rs[i].cliente)}?</b><div class="meta">O contrato fica guardado como "Cancelado" e o WhatsApp abre com o aviso pronto para você enviar.</div>
+    <label style="margin-top:10px">Motivo</label>
+    <select id="mot${i}"><option>Falta de pagamento</option><option>Desistência do cliente</option><option>Combinado entre as partes</option><option>Outro motivo</option></select>
+    <div class="row2"><button onclick="this.closest('.box').remove()">Voltar</button><button class="dang" id="bc${i}" onclick="cancelar(${i})">Cancelar contrato</button></div>`);
+}
+function cancelar(i){
+  const b=$('bc'+i);b.disabled=true;b.textContent='Cancelando...';
+  api('cancelar',{chave:V.chave,token:_rs[i].token,motivo:$('mot'+i).value}).then(r=>{
+    caixa(i,`<b>Contrato cancelado.</b><div class="meta">Agora envie o aviso para o cliente, como manda a cláusula 9:</div>
+      <a class="btn green" href="${esc(zap(r.whatsapp,r.msg))}" target="_blank" onclick="setTimeout(listar,1500)">ENVIAR AVISO NO WHATSAPP</a>`);
+  }).catch(e=>{b.disabled=false;b.textContent='Cancelar contrato';alert(e.message);});
+}
+function pedirExcluir(i){
+  caixa(i,`<b>Excluir o contrato de ${esc(_rs[i].cliente)}?</b><div class="meta">Ele some da lista e o link para de funcionar. Não dá para desfazer.</div>
+    <div class="row2"><button onclick="this.closest('.box').remove()">Voltar</button><button class="dang" id="be${i}" onclick="excluir(${i})">Excluir</button></div>`);
+}
+function excluir(i){
+  const b=$('be'+i);b.disabled=true;b.textContent='Excluindo...';
+  api('excluir',{chave:V.chave,token:_rs[i].token}).then(()=>listar()).catch(e=>{b.disabled=false;b.textContent='Excluir';alert(e.message);});
 }
 
 function listar(){
@@ -164,15 +217,21 @@ function listar(){
     if(!rs.length){$('lista').innerHTML='<div class="card vazio">Nenhum contrato ainda.</div>';return;}
     window._rs=rs;
     $('lista').innerHTML=rs.map((r,i)=>{
-      const ass=r.status==='Assinado';
+      const st=r.status;
       const msg=`Oi, ${String(r.cliente).split(' ')[0]}! 🎶\n\nSegue o link do seu contrato com a Conxá Studios. É rapidinho: você confere o resumo do que combinamos, preenche seus dados e assina pelo celular mesmo.\n\n${r.link}`;
-      return `<div class="card c"><h4>${esc(r.cliente)}</h4>
-        <span class="chip ${ass?'ok':'pend'}">${ass?'✅ Assinado':'⏳ Aguardando assinatura'}</span>
-        <div class="meta">${esc(brl(r.valor))} · ${esc(r.forma)}<br>Criado em ${esc(r.criado)}${ass?' · Assinado em '+esc(r.assinado):''}</div>
-        <div class="acts">${ass
-          ? (r.pdf?`<a href="${esc(r.pdf)}" target="_blank">Ver PDF</a>`:'')
-          : `<a class="z" href="${esc(zap(r.whatsapp,msg))}" target="_blank">Reenviar</a><button onclick="copiar(_rs[${i}].link,this)">Copiar link</button>`}
-        </div></div>`;
+      const chip= st==='Assinado'?'<span class="chip ok">✅ Assinado</span>'
+        : st==='Substituído'?'<span class="chip sub">🔄 Substituído</span>'
+        : st==='Cancelado'?'<span class="chip canc">⛔ Cancelado</span>'
+        : '<span class="chip pend">⏳ Aguardando assinatura</span>'+(r.substitui?' <span class="chip sub">substitui um anterior</span>':'');
+      let info=`${esc(brl(r.valor))} · ${esc(r.forma)}<br>Criado em ${esc(r.criado)}`;
+      if(r.assinado) info+=' · Assinado em '+esc(r.assinado);
+      if(st==='Cancelado') info+=`<br>Cancelado em ${esc(r.cancelado)} · ${esc(r.motivo)}`;
+      const pdf=r.pdf?`<a href="${esc(r.pdf)}" target="_blank">Ver PDF</a>`:'';
+      let acts='';
+      if(st==='Aguardando assinatura') acts=`<a class="z" href="${esc(zap(r.whatsapp,msg))}" target="_blank">Reenviar</a><button onclick="copiar(_rs[${i}].link,this)">Copiar link</button><button onclick="abrirForm(_rs[${i}],'editar')">Editar</button><button class="r" onclick="pedirExcluir(${i})">Excluir</button>`;
+      else if(st==='Assinado') acts=`${pdf}<button onclick="abrirForm(_rs[${i}],'substituir')">Novo contrato</button><button class="r" onclick="pedirCancelar(${i})">Cancelar</button>`;
+      else acts=pdf;
+      return `<div class="card c" id="c${i}"><h4>${esc(r.cliente)}</h4>${chip}<div class="meta">${info}</div><div class="acts">${acts}</div></div>`;
     }).join('');
   }).catch(e=>{if(/Sessão expirada/.test(e.message)){salvarChave('');return telaSenha(e.message);}$('lista').innerHTML='<div class="card vazio">'+esc(e.message)+'</div>';});
 }
